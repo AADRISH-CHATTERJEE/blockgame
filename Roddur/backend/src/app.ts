@@ -13,6 +13,12 @@ import { createServer } from 'http';
 import { Server as SocketIOServer } from 'socket.io';
 
 const app = express();
+const isProduction = (process.env.NODE_ENV || 'development') === 'production';
+
+// When behind a proxy (Render), trust proxy so secure cookies work
+if (isProduction) {
+  app.set('trust proxy', 1);
+}
 const server = createServer(app);
 const io = new SocketIOServer(server, {
   cors: {
@@ -47,10 +53,10 @@ const sessionConfig = session({
   saveUninitialized: true, // CRITICAL: Allow session creation before authentication
   rolling: true, // Refresh session on each request
   cookie: {
-    secure: false, // CRITICAL: Must be false for localhost
+    secure: isProduction, // secure cookies in production (requires HTTPS)
     httpOnly: true,
     maxAge: 24 * 60 * 60 * 1000, // 24 hours
-    sameSite: 'lax', // CRITICAL: Must be 'lax' for localhost
+    sameSite: isProduction ? 'none' : 'lax', // 'none' for cross-site in production
   },
   name: 'grid-game-session', // Custom session name to avoid conflicts
 });
